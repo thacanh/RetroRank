@@ -1,0 +1,125 @@
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+
+async function screenshot(page: Page, name: string, fullPage = false) {
+  const folder = process.env.RR_M4_SCREENSHOTS_DIR
+  if (!folder) return
+  await mkdir(folder, { recursive: true })
+  await page.screenshot({ path: join(folder, name + '.png'), fullPage })
+}
+
+async function login(page: Page, role: 'USER' | 'ADMIN') {
+  const email = process.env[`RR_E2E_${role}_EMAIL`]
+  const password = process.env[`RR_E2E_${role}_PASSWORD`]
+  if (!email || !password) throw new Error(`Missing test ${role} fixture`)
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible()
+}
+
+test('M4 nối Replay với kết quả và đặc trưng thật của Checkpoint Inference', async ({ page, browser }) => {
+  await login(page, 'USER')
+  await page.goto('/benchmark?view=reactions')
+  await page.getByLabel('Mã phản ứng', { exact: true }).fill('45033')
+  await page.getByRole('button', { name: /tìm/i }).click()
+  await page.getByRole('link', { name: /45033/ }).click()
+  await expect(page.getByRole('img', { name: 'Cấu trúc product phản ứng #45033' })).toBeVisible()
+  await screenshot(page, '01-benchmark-compatibility')
+  await page.getByRole('link', { name: 'Mở Checkpoint Inference' }).click()
+  await expect(page.getByLabel('Model', { exact: true }).getByRole('option', { name: /baseline.*42/ })).toBeDisabled()
+  await expect(page.getByLabel('Đầu vào đã xác minh')).not.toHaveValue('')
+  await page.getByRole('button', { name: 'Tạo tác vụ' }).click()
+  await expect(page.getByRole('heading', { name: 'Ranking Analysis' })).toBeVisible()
+  const id = new URL(page.url()).pathname.split('/').at(-1)!
+  const path = '/api/v1/jobs/' + id
+  await expect(page.getByText('Baseline reference rank đã lưu')).toBeVisible()
+  await expect(page.getByText(/So sánh hai checkpoint chưa khả dụng/)).toBeVisible()
+  const table = page.getByRole('region', { name: 'Ranking augmented' })
+  await expect(table.getByRole('row')).toHaveCount(10)
+  await page.getByLabel('Lọc biến động').selectOption('reference')
+  await expect(table.getByRole('row')).toHaveCount(2)
+  await page.getByLabel('Lọc biến động').selectOption('all')
+  const started = Date.now()
+  await page.getByRole('button', { name: 'Biểu đồ', exact: true }).click()
+  const chart = page.getByRole('img', { name: 'Biểu đồ biến động thứ hạng' })
+  await expect(chart).toHaveAttribute('aria-busy', 'false')
+  await expect(chart.locator('.scatterlayer .trace')).toHaveCount(9)
+  console.log(`M4 first slope chart click-to-ready ${Date.now() - started} ms`)
+  await page.getByRole('heading', { name: 'Uni-Mol augmented' }).scrollIntoViewIfNeeded()
+  await screenshot(page, '02-rank-movement')
+  await page.getByLabel('Loại biểu đồ').selectOption('score')
+  await expect(page.getByRole('img', { name: 'Phân bố raw model score' }).locator('.barlayer .trace')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Bảng', exact: true }).click()
+  await table.getByRole('button', { name: 'Ứng viên #1', exact: true }).click()
+  const features = page.getByRole('region', { name: 'Đặc trưng ứng viên' })
+  await expect(features.getByRole('row')).toHaveCount(8)
+  await expect(page.getByRole('img', { name: 'Cấu trúc precursor ứng viên #1' })).toBeVisible()
+  const detail = await (await page.request.get(path + '/features/1/1')).json()
+  const analysis = await (await page.request.get(path + '/results')).json()
+  expect(detail.source).toBe('FROZEN_FEATURE_CACHE')
+  expect(detail.features[0].raw).toBe(Math.fround(analysis.runs[0].rankings.find((row: { prior_rank: number }) => row.prior_rank === 1).prior))
+  expect(detail.features.every((value: { normalized: number }) => Math.abs(value.normalized) <= 5)).toBeTruthy()
+  expect((await page.request.get(path + '/features/1/11')).status()).toBe(422)
+  expect((await page.request.get(path + '/features/99999/1')).status()).toBe(404)
+  await page.getByText('Model provenance', { exact: true }).click()
+  await expect(page.getByText('a370bee3b71310d2259be96a210dfcf1819768d3f97764ba721affa91fb56308')).toBeVisible()
+  await page.getByRole('heading', { name: 'Feature Inspection' }).scrollIntoViewIfNeeded()
+  await screenshot(page, '03-feature-inspection')
+  await page.getByLabel('Kèm đặc trưng đã lưu').check()
+  const waiting = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'CSV', exact: true }).click()
+  const csv = await readFile((await (await waiting).path())!, 'utf8')
+  expect(csv).toContain('frozen_baseline_reference_rank')
+  expect(csv).toContain('prior_or_log_prob_normalized')
+  const json = await (await page.request.get(path + '/export?format=json&include_features=true')).json()
+  expect(json.frozen_features).toHaveLength(9)
+  await page.goto('/history')
+  await page.getByLabel('Mã phản ứng').fill('45033')
+  await page.getByRole('button', { name: 'Lọc tác vụ' }).click()
+  await expect(page.getByRole('link', { name: id })).toBeVisible()
+  await screenshot(page, '04-history-filter')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/jobs/' + id)
+  await expect(page.getByRole('region', { name: 'Ranking augmented' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByRole('heading', { name: 'Uni-Mol augmented' }).scrollIntoViewIfNeeded()
+  await screenshot(page, '05-ranking-mobile')
+  await page.goto('/benchmark/reactions/45092')
+  await expect(page.getByText(/Danh sách Historical của phản ứng này chưa khớp/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mở Checkpoint Inference' })).toHaveCount(0)
+  const replay = await (await page.request.get('/api/v1/benchmark/reactions/45092')).json()
+  const blockedList = replay.lists.find((item: { pool_code: string }) => item.pool_code === 'historical').benchmark_list_id
+  const cookie = (await page.context().cookies()).find(item => item.name === 'rr_csrf')!
+  const headers = { Origin: new URL(page.url()).origin, 'X-CSRF-Token': cookie.value, 'Idempotency-Key': crypto.randomUUID() }
+  const rejected = await page.request.post('/api/v1/jobs', { headers, data: { ...analysis.job.configuration, benchmark_list_id: blockedList } })
+  expect(rejected.status()).toBe(409)
+  expect((await rejected.json()).error.code).toBe('CHECKPOINT_INPUT_UNAVAILABLE')
+  const baseline = await page.request.post('/api/v1/jobs', { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { ...analysis.job.configuration, arms: ['baseline'] } })
+  expect(baseline.status()).toBe(409)
+  expect((await baseline.json()).error.code).toBe('MODEL_UNAVAILABLE')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Tác vụ gần đây' })).toBeVisible()
+  await screenshot(page, '06-dashboard')
+
+  const context = await browser.newContext()
+  try {
+    const admin = await context.newPage()
+    await login(admin, 'ADMIN')
+    expect((await admin.request.get(path + '/features/1/1')).status()).toBe(404)
+    expect((await admin.request.get(path + '/export?include_features=true')).status()).toBe(404)
+    expect((await page.request.get('/api/v1/admin/models')).status()).toBe(403)
+    await admin.goto('/admin/models')
+    await expect(admin.getByRole('cell', { name: /3[.,]556.*Compact khớp cache/ })).toBeVisible()
+    await admin.getByText('3.985 phản ứng đối chứng', { exact: true }).first().click()
+    await screenshot(admin, '07-model-validation-scope')
+    await admin.route('**/*.wasm', route => route.abort())
+    await admin.goto('/benchmark/reactions/45092')
+    await expect(admin.getByText('Không vẽ được cấu trúc. Xem SMILES bên dưới.').first()).toBeVisible()
+    await expect(admin.locator('.molecule-figure code').first()).not.toBeEmpty()
+  } finally {
+    await context.close()
+  }
+})

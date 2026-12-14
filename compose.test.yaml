@@ -1,0 +1,71 @@
+services:
+  mysql:
+    environment:
+      MYSQL_DATABASE: retrorank_m1_test
+  migrate:
+    environment:
+      DB_NAME: retrorank_m1_test
+      APP_ORIGIN: http://localhost:8080
+      COOKIE_SECURE: "false"
+  backend:
+    environment:
+      DB_NAME: retrorank_m1_test
+      APP_ORIGIN: http://localhost:8080
+      COOKIE_SECURE: "false"
+      SIGNUP_ENABLED: "true"
+  importer:
+    environment:
+      DB_NAME: retrorank_m1_test
+  frontend:
+    ports: !reset []
+  worker:
+    environment:
+      DB_NAME: retrorank_m1_test
+  backend-tests:
+    profiles: [testing]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      DB_HOST: mysql
+      DB_NAME: retrorank_m1_test
+      DB_USER: rr_app
+      DB_PASSWORD: ${DB_PASSWORD:?Run scripts/setup.ps1}
+      SESSION_HMAC_KEY: ${SESSION_HMAC_KEY:?Run scripts/setup.ps1}
+      APP_ORIGIN: http://localhost:8080
+      TRUST_PROXY: "true"
+      ALLOW_TEST_DB: "true"
+      PYTHONPATH: /srv/retrorank
+    volumes:
+      - ${CHECKPOINT_STORE:-./artifacts/checkpoint}:/checkpoints:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [retrosuite]
+    command: ["python", "-m", "pytest"]
+  browser-tests:
+    profiles: [testing]
+    image: mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+    working_dir: /work/frontend
+    network_mode: service:frontend
+    shm_size: 256mb
+    environment:
+      PLAYWRIGHT_BASE_URL: http://localhost:8080
+      RR_SCREENSHOTS_DIR: /screenshots
+      RR_M2_SCREENSHOTS_DIR: /m2-screenshots
+      RR_M3_SCREENSHOTS_DIR: /m3-screenshots
+      RR_M4_SCREENSHOTS_DIR: /m4-screenshots
+    volumes:
+      - ./frontend:/work/frontend
+      - frontend_test_deps:/work/frontend/node_modules
+      - ./docs/implementation/screenshots/m1:/screenshots
+      - ./docs/implementation/screenshots/m2:/m2-screenshots
+      - ./docs/implementation/screenshots/m3:/m3-screenshots
+      - ./docs/implementation/screenshots/m4:/m4-screenshots
+      - ./docs/implementation/screenshots/final:/final-screenshots
+      - ./docs/implementation/evidence/m5:/release-evidence
+    command: ["sh", "-ec", "npm ci --no-audit && npm run test:e2e"]
+
+volumes:
+  frontend_test_deps:

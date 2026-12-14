@@ -1,0 +1,69 @@
+{
+  "release": "0.1.0",
+  "dataset": "USPTO-50K (Chemformer)",
+  "doi": "10.5281/zenodo.24017777",
+  "git_commit": "d7c671f442717d8b38f7c5592171c2a6f9b24e9c",
+  "compared_cap": 10,
+  "artifacts": [
+    {
+      "id": "research-code",
+      "category": "REQUIRED_CORE",
+      "filename": "code.zip",
+      "size_bytes": 6016308,
+      "sha256": "a3248419d3cf0a20754ad5404a82d8fa7df938c8fe11f6511594ca9d3b4b31d3",
+      "license": "Code MIT; results/data subject to file-specific terms and attribution",
+      "required": true,
+      "url": "https://zenodo.org/api/records/24017777/files/code.zip/content"
+    },
+    {
+      "id": "frozen-results",
+      "category": "REQUIRED_BENCHMARK",
+      "filename": "predictions_and_statistics.zip",
+      "size_bytes": 167317807,
+      "sha256": "a332c1e025c650db85c568927f2849cd5ca264f1d7c4f4b7d2d2eefaa9b7bd53",
+      "license": "Research artifacts: file-specific terms in LICENSES.md",
+      "required": true,
+      "url": "https://zenodo.org/api/records/24017777/files/predictions_and_statistics.zip/content"
+    },
+    {
+      "id": "benchmark-inputs",
+      "category": "REQUIRED_BENCHMARK",
+      "filename": "benchmark_inputs.zip",
+      "size_bytes": 152497580,
+      "sha256": "37dc35efbb9c6ebacc9c88183393b26f1b2718963171d2aacf3bfc1268129414",
+      "license": "USPTO source attribution; file-specific processed data terms",
+      "required": false,
+      "url": "https://zenodo.org/api/records/24017777/files/benchmark_inputs.zip/content"
+    },
+    {
+      "id": "ranker-features",
+      "category": "REQUIRED_INFERENCE",
+      "filename": "ranker_features.zip",
+      "size_bytes": 3190438493,
+      "sha256": "d8459b93e3b7f32c2879dd0eed53e78923a1895525c94f46c8b188308e03a8f6",
+      "license": "Research artifacts: file-specific terms in LICENSES.md",
+      "required": false,
+      "url": "https://zenodo.org/api/records/24017777/files/ranker_features.zip/content"
+    },
+    {
+      "id": "selected-models",
+      "category": "REQUIRED_INFERENCE",
+      "filename": "selected_models.zip",
+      "size_bytes": 572883878,
+      "sha256": "124be7cf084475de7c6daaf4fefd8beead80d46116e27098b78fbc79c23dc195",
+      "license": "Research artifacts: file-specific terms in LICENSES.md",
+      "required": false,
+      "url": "https://zenodo.org/api/records/24017777/files/selected_models.zip/content"
+    },
+    {
+      "id": "localretro",
+      "category": "OPTIONAL",
+      "filename": "localretro_artifacts.zip",
+      "size_bytes": 33965565,
+      "sha256": "c208c8865e7e174f8d8df74e9227da32a49ef669be0280d7830d834a3b05ad76",
+      "license": "LocalRetro checkpoint and templates CC BY-NC-SA 4.0",
+      "required": false,
+      "url": "https://zenodo.org/api/records/24017777/files/localretro_artifacts.zip/content"
+    }
+  ]
+}

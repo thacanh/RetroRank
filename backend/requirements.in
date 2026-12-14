@@ -1,0 +1,9 @@
+alembic>=1.17,<2
+argon2-cffi>=25.1,<26
+fastapi>=0.121,<1
+pydantic-settings>=2.11,<3
+pydantic[email]>=2.12,<3
+PyMySQL[rsa]>=1.1,<2
+SQLAlchemy>=2.0.44,<2.1
+uvicorn>=0.38,<1
+numpy==2.2.6
