@@ -75,7 +75,7 @@ export function HistoryPage() {
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Tác vụ cá nhân">
           <table><thead><tr><th>Tác vụ</th><th>Đầu vào</th><th>Model</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead>
             <tbody>{page.data.items.map(job => <tr key={job.id}>
-              <td><Link to={'/jobs/' + job.id}>{job.id}</Link></td><td>#{job.reaction_id}<small>{job.pool} · v{job.release}</small></td>
+              <td><Link to={'/jobs/' + job.id}>{job.id}</Link></td><td>#{job.reaction_id}<small>{job.pool} · Bản dữ liệu {job.release}</small></td>
               <td>{job.configuration.arms.map(arm => armNames[arm]).join(' / ')}<small>Seed {job.configuration.seed}</small></td>
               <td><JobStatus status={job.status} /></td><td>{formatDate(job.created_at)}</td>
             </tr>)}</tbody>
@@ -137,7 +137,7 @@ export function JobPage() {
       <section className="panel panel-padded rr-section">
         <div className="rr-panel-title"><div><h2>Trạng thái tác vụ</h2><small>{value.id}</small></div><JobStatus status={value.status} /></div>
         <dl className="details-list">
-          <div><dt>Phạm vi</dt><dd>{value.pool} · {value.configuration.protocol_id} · v{value.release}</dd></div>
+          <div><dt>Phạm vi</dt><dd>{value.pool} · {value.configuration.protocol_id} · Bản dữ liệu {value.release}</dd></div>
           <div><dt>Model arm / seed</dt><dd>{value.configuration.arms.map(arm => armNames[arm]).join(' / ')} · {value.configuration.seed}</dd></div>
           <div><dt>Giai đoạn</dt><dd>{value.cancel_requested && activeJob(value) ? stateNames.CANCEL_REQUESTED : value.stage ? stateNames[value.stage] : stateNames[value.status]}</dd></div>
           <div><dt>Lần thực thi</dt><dd>{value.attempts}/{value.max_attempts}</dd></div>

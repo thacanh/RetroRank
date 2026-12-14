@@ -25,7 +25,7 @@ test('USER đọc benchmark đã nhập, lọc, xem phản ứng, xuất kết q
   const registration = await page.request.post('/api/v1/auth/register', { headers: { Origin: origin }, data: { email, password, display_name: 'Nghiên cứu viên benchmark' } })
   expect(registration.status()).toBe(201)
   await login(page, email, password)
-  await expect(page.getByText('v0.1.0 · 4 pools')).toBeVisible()
+  await expect(page.getByText('4 tập ứng viên', { exact: true })).toBeVisible()
   await screenshot(page, '01-dashboard')
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Benchmark Explorer' }).click()
   await expect(page.getByRole('heading', { name: 'Benchmark Explorer' })).toBeVisible()

@@ -1,8 +1,6 @@
-# RetroRank v1.0.0
+# RetroRank
 
-Nền tảng web cho đề tài xếp hạng ứng viên trong tổng hợp ngược. RetroRank gồm tài khoản, Benchmark Explorer, Checkpoint Inference cho đầu vào cố định và Ranking Analysis. Live Prediction đang chưa khả dụng.
-
-Research artifact dùng để kiểm định là v0.1.0. Baseline và paired checkpoint chưa khả dụng.
+RetroRank là ứng dụng web để khám phá benchmark, chạy checkpoint trên đầu vào đã xác minh và phân tích thứ hạng ứng viên trong bài toán tổng hợp ngược.
 
 ## Khởi chạy trên Windows
 
@@ -39,7 +37,7 @@ Thay email bằng email bạn muốn dùng. CLI nhập mật khẩu hai lần t�
 
 ## Nhập release benchmark 0.1.0
 
-Chuẩn bị `code.zip` và `predictions_and_statistics.zip` từ release nghiên cứu. Giữ nguyên tên file. Có thể đặt hai ZIP ở `artifacts/inbox/` hoặc cấu hình `ARTIFACT_INBOX` trỏ đến thư mục chứa ZIP. Trình nhập xác minh SHA-256 theo manifest đã pin. [Research release v0.1.0 trên Zenodo](https://doi.org/10.5281/zenodo.24017777)
+Chuẩn bị `code.zip` và `predictions_and_statistics.zip` từ bản dữ liệu nghiên cứu. Giữ nguyên tên file. Có thể đặt hai ZIP ở `artifacts/inbox/` hoặc cấu hình `ARTIFACT_INBOX` trỏ đến thư mục chứa ZIP. Trình nhập xác minh SHA-256 theo manifest đã pin. [Bản dữ liệu 0.1.0 trên Zenodo](https://doi.org/10.5281/zenodo.24017777)
 
 ```powershell
 docker compose up --build -d --wait
@@ -55,7 +53,7 @@ Verify và import dùng cache theo SHA-256 trong `retrorank_artifact_store`. Cù
 - Khi `CHECKSUM_MISMATCH`, cung cấp đúng ZIP đã pin qua inbox và chạy lại verify. Lỗi validate dùng mã trong output CLI và import history.
 - Khi benchmark chưa có dữ liệu, kiểm tra migration `0002_benchmark_replay` và có run `PUBLISHED`. App load từ MySQL sau restart, không cần chạy importer mỗi lần.
 
-## Checkpoint Inference M3
+## Chạy Checkpoint Inference
 
 Sau khi nhập benchmark 0.1.0, chuẩn bị `code.zip`, `predictions_and_statistics.zip`, `selected_models.zip` và `ranker_features.zip` từ archive đã pin. Trỏ `-Inbox` tới thư mục chứa ZIP gốc.
 
@@ -71,7 +69,7 @@ Mở **Checkpoint Inference**, chọn Historical Primary seed 42 Uni-Mol augment
 
 Khi worker không sẵn sàng, kiểm tra `docker compose logs --tail 80 worker`, trạng thái model trong registry và mount `CHECKPOINT_STORE`. Sau crash, tác vụ chưa xong chờ hết lease trước khi thử lại.
 
-## Advanced Ranking Analysis M4
+## Phân tích thứ hạng
 
 Trong **Reaction Explorer**, tìm mã phản ứng `45033` rồi chọn **Mở Checkpoint Inference**. Khi job xong, xem bảng hoặc biểu đồ dịch chuyển thứ hạng, đối chứng reference, cấu trúc 2D và feature từ cache. Lịch sử lọc theo phản ứng. CSV/JSON có thể kèm giá trị gốc và chuẩn hóa theo model đã chạy.
 
@@ -101,4 +99,4 @@ docker @testCompose run --rm backend-tests python -m pytest -q tests/test_units.
 
 ## Nguồn nghiên cứu và thành phần bên thứ ba
 
-Research release v0.1.0 dùng Git commit `d7c671f442717d8b38f7c5592171c2a6f9b24e9c`. Điều kiện sử dụng được công bố theo từng artifact. Các dependencies Python, npm và Docker có phiên bản trong lockfiles và image digest. RDKit.js dùng BSD-3-Clause. [Research release trên Zenodo](https://doi.org/10.5281/zenodo.24017777) · [Thông báo giấy phép RDKit](https://github.com/rdkit/rdkit/blob/master/license.txt)
+Bản dữ liệu nghiên cứu 0.1.0 dùng Git commit `d7c671f442717d8b38f7c5592171c2a6f9b24e9c`. Điều kiện sử dụng được công bố theo từng artifact. Các dependencies Python, npm và Docker có phiên bản trong lockfiles và image digest. RDKit.js dùng BSD-3-Clause. [Bản dữ liệu trên Zenodo](https://doi.org/10.5281/zenodo.24017777) · [Thông báo giấy phép RDKit](https://github.com/rdkit/rdkit/blob/master/license.txt)

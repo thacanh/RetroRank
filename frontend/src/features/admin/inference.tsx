@@ -25,7 +25,7 @@ export function ModelRegistryPage() {
       {models.data && (items.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Danh mục model">
         <table><thead><tr><th>Model</th><th>Phạm vi</th><th>Đối chiếu</th><th>Đầu vào ứng dụng</th><th>Trạng thái</th><th>Fingerprint</th></tr></thead>
           <tbody>{items.map(item => <tr key={item.id}>
-            <td>{armNames[item.arm]}<small>#{item.id} · v{item.version} · Seed {item.seed}</small><small>{item.family ?? 'Chưa xác minh model family'}</small></td>
+            <td>{armNames[item.arm]}<small>#{item.id} · Bản dữ liệu {item.version} · Seed {item.seed}</small><small>{item.family ?? 'Chưa xác minh model family'}</small></td>
             <td>{item.pool} · {item.protocol}<small>{item.source_protocol}</small><small>{item.input_dim ? item.input_dim + ' features' : 'Chưa xác minh schema'}</small></td>
             <td>{item.agreement ? <details><summary>{item.agreement.reactions.toLocaleString('vi-VN')} phản ứng đối chứng</summary>
               <small>Historical own-covered · {formatDate(item.agreement.verified_at)}</small>

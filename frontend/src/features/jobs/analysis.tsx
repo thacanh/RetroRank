@@ -78,7 +78,7 @@ function RunAnalysis({ run, result }: { run: Run; result: Result }) {
     ? 'Thiếu đối chứng' : run.reference_rank === run.frozen_reference_rank ? 'Khớp thứ hạng reference' : 'Lệch thứ hạng reference'
   return <section className="panel panel-padded rr-section ranking-panel">
     <div className="rr-panel-title"><div><h2>{armNames[run.arm]}</h2><p className="description">
-      Model #{run.model_id} · v{result.job.release} · seed {result.job.configuration.seed} · {run.rankings.length} ứng viên<br />
+      Model #{run.model_id} · Bản dữ liệu {result.job.release} · seed {result.job.configuration.seed} · {run.rankings.length} ứng viên<br />
       {run.runtime_ms.toFixed(3)} ms chấm điểm · {formatDate(run.created_at)}</p></div><Badge tone="blue">Kết quả mới</Badge></div>
     <div className="rank-reference">
       <div><small>Reference rank đã lưu</small><strong>{run.frozen_reference_rank ?? '—'}</strong></div>
@@ -128,7 +128,7 @@ export function RankingAnalysis({ result }: { result: Result }) {
   return <>
     <section className="panel panel-padded rr-section">
       <div className="panel-heading"><span className="square-icon"><Activity /></span><div><h2>Đối chứng Benchmark Replay</h2>
-        <p>Phản ứng #{result.job.reaction_id} · {result.job.pool} · {result.job.configuration.protocol_id} · v{result.job.release}</p></div></div>
+        <p>Phản ứng #{result.job.reaction_id} · {result.job.pool} · {result.job.configuration.protocol_id} · Bản dữ liệu {result.job.release}</p></div></div>
       {replay && <dl className="details-list"><div><dt>Prior reference rank</dt><dd>{replay.prior_reference_rank ?? '—'}</dd></div>
         <div><dt>Baseline reference rank đã lưu</dt><dd>{replay.baseline_reference_rank ?? '—'}</dd></div>
         <div><dt>Augmented reference rank đã lưu</dt><dd>{replay.augmented_reference_rank ?? '—'}</dd></div></dl>}

@@ -72,7 +72,7 @@ export function ArtifactsPage() {
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Lịch sử nhập">
           <table><thead><tr><th>Run / thao tác</th><th>Trạng thái</th><th>Bắt đầu</th><th>Thời lượng</th><th>Dòng công bố</th></tr></thead>
             <tbody>{runs.data.items.map(item => <tr key={item.id}>
-              <td>#{item.id} · {item.operation}<small>v{item.version}</small></td><td><StatusBadge value={item.status} />{item.error_code && <small>{item.error_code}</small>}</td>
+              <td>#{item.id} · {item.operation}<small>Bản dữ liệu {item.version}</small></td><td><StatusBadge value={item.status} />{item.error_code && <small>{item.error_code}</small>}</td>
               <td>{formatDate(item.started_at)}</td><td>{item.duration_ms === null ? '—' : number(item.duration_ms) + ' ms'}</td>
               <td>{item.counts?.published == null ? '—' : number(item.counts.published)}</td>
             </tr>)}</tbody>

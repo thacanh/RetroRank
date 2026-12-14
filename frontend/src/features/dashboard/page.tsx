@@ -44,7 +44,7 @@ export function Dashboard() {
       <div className="panel-heading"><span className="square-icon"><FlaskConical /></span><div><h2 id="research-title">Công cụ nghiên cứu</h2><p>Trạng thái khả dụng của các phân hệ.</p></div></div>
       <div className="research-tools">{researchNav.map(({ title, url, icon: Icon }) => <div key={title}><span><Icon size={17} aria-hidden="true" />{url ? <Link to={url}>{title}</Link> : title}</span>
         {url === '/benchmark' && benchmark.data
-          ? <Badge tone="blue">v{benchmark.data.release.version} · {number(benchmark.data.release.counts.pools)} pools</Badge>
+          ? <Badge tone="blue">{number(benchmark.data.release.counts.pools)} tập ứng viên</Badge>
           : <Badge tone={url === '/prediction' && checkpoint.data?.checkpoint_available ? 'good' : 'neutral'}>{
             url === '/prediction' ? checkpoint.isPending ? 'Đang kiểm tra' : checkpoint.data?.checkpoint_available ? 'Worker sẵn sàng' : 'Chưa khả dụng'
               : url === '/benchmark' ? benchmark.isPending ? 'Đang kiểm tra' : 'Chưa khả dụng'
