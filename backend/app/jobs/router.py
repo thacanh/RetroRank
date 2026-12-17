@@ -16,6 +16,7 @@ from app.jobs.schemas import (
     JobView,
     ModelView,
     Monitor,
+    ProductLookup,
     ResultView,
     State,
     Submission,
@@ -56,6 +57,19 @@ def inputs(
     limit: Limit = 20,
 ) -> Page[InputView]:
     return service.compatible_inputs(model_id, reaction_id, cursor, limit)
+
+
+@router.post("/models/{model_id}/match-product")
+def match_product(
+    principal: CsrfUser,
+    model_id: Identifier,
+    data: ProductLookup,
+    cursor: Reaction = None,
+    limit: Limit = 20,
+) -> Page[InputView]:
+    return service.compatible_inputs(
+        model_id, None, cursor, limit, canonical_product=data.canonical_product
+    )
 
 
 @router.post("/jobs", status_code=202, responses={200: {"model": JobView}})

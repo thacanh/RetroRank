@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     signup_enabled: bool = True
     allow_test_db: bool = False
     checkpoint_root: Path = Path("/checkpoints")
+    research_archive_root: Path = Path("/research-archives")
+    live_model_url: str = "http://live-model:8090"
+    generator_lease_seconds: int = Field(default=45, ge=1, le=600)
+    generator_wait_seconds: float = Field(default=30.0, ge=0.5, le=300)
     session_idle_seconds: int = Field(default=7200, ge=1)
     session_absolute_seconds: int = Field(default=86400, ge=1, le=86400)
 

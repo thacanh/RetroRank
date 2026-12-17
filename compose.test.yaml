@@ -18,6 +18,8 @@ services:
       DB_NAME: retrorank_m1_test
   frontend:
     ports: !reset []
+    environment:
+      APP_ORIGIN: http://localhost:8080
   worker:
     environment:
       DB_NAME: retrorank_m1_test

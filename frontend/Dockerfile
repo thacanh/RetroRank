@@ -9,6 +9,7 @@ RUN mkdir -p dist/api-docs-assets && cp node_modules/swagger-ui-dist/swagger-ui-
 
 FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libxml2 libcrypto3 libssl3
-COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+ENV APP_ORIGIN=http://localhost:5173 NGINX_ENVSUBST_FILTER=^APP_ORIGIN$
+COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /srv/frontend/dist /usr/share/nginx/html
 EXPOSE 8080

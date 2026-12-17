@@ -46,7 +46,7 @@ export function AccountPage() {
         </form>
       </section>
       <section className="panel panel-padded security-panel">
-        <div className="panel-heading"><span className="square-icon"><Shield /></span><div><h2>Bảo mật</h2><Badge tone="blue">{user.role}</Badge></div></div>
+        <div className="panel-heading"><span className="square-icon"><Shield /></span><div><h2>Bảo mật</h2><Badge tone="blue">{user.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'}</Badge></div></div>
         <div className="security-action"><h3>Mật khẩu</h3><p>Các phiên hiện tại sẽ bị thu hồi sau khi đổi mật khẩu.</p><Button asChild variant="outline"><Link to="/account/password"><KeyRound />Đổi mật khẩu</Link></Button></div>
         <div className="security-action"><h3>Phiên đăng nhập</h3><p>Đăng xuất khỏi mọi thiết bị, gồm thiết bị này.</p><Button variant="outline" disabled={logout.isPending} onClick={() => logout.mutate(true)}><LogOut />Đăng xuất tất cả phiên</Button></div>
         {logout.isError && <Feedback>{readableError(logout.error)}</Feedback>}

@@ -13,6 +13,10 @@ const reasons = { ACCOUNT_REVIEW: 'Rà soát tài khoản', SECURITY: 'Bảo m�
 type Reason = keyof typeof reasons
 type UserRole = components['schemas']['Role']
 type AccountState = components['schemas']['AccountStatus']
+const roleNames: Record<UserRole, string> = { USER: 'Người dùng', ADMIN: 'Quản trị viên' }
+const actorNames: Record<components['schemas']['ActorKind'], string> = {
+  GUEST: 'Khách', USER: 'Người dùng', ADMIN: 'Quản trị viên', CLI: 'Dòng lệnh',
+}
 
 const eventNames: Record<string, string> = {
   REGISTER: 'Đăng ký', LOGIN_SUCCESS: 'Đăng nhập', LOGIN_FAILED: 'Đăng nhập thất bại',
@@ -20,11 +24,11 @@ const eventNames: Record<string, string> = {
   PASSWORD_CHANGED: 'Đổi mật khẩu', PASSWORD_CHANGE_FAILED: 'Đổi mật khẩu thất bại',
   ADMIN_CREATED: 'Tạo quản trị viên', USER_DISABLED: 'Khóa tài khoản', USER_ENABLED: 'Mở khóa tài khoản',
   USER_SESSIONS_REVOKED: 'Thu hồi phiên', ADMIN_ACTION_DENIED: 'Từ chối thao tác quản trị',
-  ARTIFACT_VERIFIED: 'Xác minh artifact', BENCHMARK_IMPORT: 'Nhập dữ liệu benchmark',
-  MODEL_REGISTERED: 'Đăng ký model', JOB_CANCEL_REQUESTED: 'Yêu cầu hủy tác vụ', JOB_HIDDEN: 'Ẩn tác vụ',
+  ARTIFACT_VERIFIED: 'Xác minh tệp dữ liệu', BENCHMARK_IMPORT: 'Nhập dữ liệu đối chuẩn',
+  MODEL_REGISTERED: 'Đăng ký mô hình', JOB_CANCEL_REQUESTED: 'Yêu cầu hủy tác vụ', JOB_HIDDEN: 'Ẩn tác vụ',
 }
 
-const targetNames: Record<string, string> = { RESEARCH_RELEASE: 'Release', JOB: 'Tác vụ', USER: 'Tài khoản' }
+const targetNames: Record<string, string> = { RESEARCH_RELEASE: 'Bản phát hành', JOB: 'Tác vụ', USER: 'Tài khoản' }
 
 function AccountBadge({ status }: { status: AccountState }) {
   return <Badge tone={status === 'ACTIVE' ? 'good' : 'attention'}>{status === 'ACTIVE' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
@@ -57,11 +61,11 @@ function StatusPanel() {
   if (system.isPending) return <Loading />
   if (system.isError) return <Feedback retry={() => void system.refetch()}>{readableError(system.error)}</Feedback>
   return <section className="panel panel-padded">
-    <div className="panel-heading"><span className="square-icon"><Database /></span><div><h2>Cơ sở dữ liệu</h2><p>Kiểm tra kết nối và phiên bản schema.</p></div></div>
+    <div className="panel-heading"><span className="square-icon"><Database /></span><div><h2>Cơ sở dữ liệu</h2><p>Kiểm tra kết nối và phiên bản lược đồ.</p></div></div>
     <dl className="details-list">
-      <div><dt>Readiness</dt><dd><Badge tone={system.data.status === 'ready' ? 'good' : 'attention'}>{system.data.status === 'ready' ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</Badge></dd></div>
+      <div><dt>Khả năng phục vụ</dt><dd><Badge tone={system.data.status === 'ready' ? 'good' : 'attention'}>{system.data.status === 'ready' ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</Badge></dd></div>
       <div><dt>Phiên bản MySQL</dt><dd>{system.data.database_version ?? 'Chưa xác định'}</dd></div>
-      <div><dt>Migration Alembic</dt><dd>{system.data.schema_revision ?? 'Chưa xác định'}</dd></div>
+      <div><dt>Phiên bản lược đồ</dt><dd>{system.data.schema_revision ?? 'Chưa xác định'}</dd></div>
     </dl>
   </section>
 }
@@ -73,8 +77,8 @@ export function AdminOverview() {
       {[
         { label: 'Quản lý người dùng', description: 'Tra cứu, khóa và thu hồi phiên.', url: '/admin/users', icon: UsersRound },
         { label: 'Nhật ký kiểm toán', description: 'Xem sự kiện tài khoản và quản trị.', url: '/admin/audit', icon: ClipboardList },
-        { label: 'Trạng thái hệ thống', description: 'Kiểm tra kết nối và migration.', url: '/admin/system', icon: Activity },
-        { label: 'Artifact Registry', description: 'Theo dõi checksum và lịch sử nhập.', url: '/admin/artifacts', icon: Archive },
+        { label: 'Trạng thái hệ thống', description: 'Kiểm tra kết nối và lược đồ dữ liệu.', url: '/admin/system', icon: Activity },
+        { label: 'Danh mục tệp dữ liệu', description: 'Theo dõi mã kiểm tra và lịch sử nhập.', url: '/admin/artifacts', icon: Archive },
       ].map(({ label, description, url, icon: Icon }) => <Link key={url} to={url} className="panel panel-padded shortcut">
         <span className="square-icon"><Icon /></span><div><h2>{label}</h2><p>{description}</p></div><ArrowUpRight size={18} aria-hidden="true" />
       </Link>)}
@@ -124,7 +128,7 @@ export function UsersPage() {
       {users.data && (users.data.items.length === 0 ? <Empty>Không tìm thấy tài khoản phù hợp.</Empty> :
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Danh sách người dùng">
           <table><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th></tr></thead>
-            <tbody>{users.data.items.map(user => <tr key={user.id}><td><Link to={'/admin/users/' + user.id}>{user.display_name}</Link><small>{user.email}</small></td><td>{user.role}</td><td><AccountBadge status={user.status} /></td><td>{formatDate(user.created_at)}</td></tr>)}</tbody>
+            <tbody>{users.data.items.map(user => <tr key={user.id}><td><Link to={'/admin/users/' + user.id}>{user.display_name}</Link><small>{user.email}</small></td><td>{roleNames[user.role]}</td><td><AccountBadge status={user.status} /></td><td>{formatDate(user.created_at)}</td></tr>)}</tbody>
           </table>
         </div>
       )}
@@ -174,7 +178,7 @@ export function UserDetailPage() {
     {user.data && <section className="panel panel-padded narrow-panel">
       <div className="panel-heading"><span className="square-icon"><UsersRound /></span><div><h2>{user.data.display_name}</h2><p>{user.data.email}</p></div></div>
       <dl className="details-list">
-        <div><dt>Vai trò</dt><dd>{user.data.role}</dd></div>
+        <div><dt>Vai trò</dt><dd>{roleNames[user.data.role]}</dd></div>
         <div><dt>Trạng thái</dt><dd><AccountBadge status={user.data.status} /></dd></div>
         <div><dt>Ngày tạo</dt><dd>{formatDate(user.data.created_at)}</dd></div>
       </dl>
@@ -215,7 +219,7 @@ export function AuditPage() {
           <table><thead><tr><th scope="col">Hành động</th><th scope="col">Chủ thể</th><th scope="col">Đối tượng</th><th scope="col">Kết quả</th><th scope="col">Thời gian</th></tr></thead>
             <tbody>{audit.data.items.map(row => <tr key={row.id}>
               <td>{eventNames[row.event_type] ?? row.event_type}{row.metadata?.reason_code && <small>{reasons[row.metadata.reason_code as Reason] ?? row.metadata.reason_code}</small>}</td>
-              <td>{row.actor_kind}{row.actor_user_id ? ' · #' + row.actor_user_id : ''}</td>
+              <td>{actorNames[row.actor_kind]}{row.actor_user_id ? ' · #' + row.actor_user_id : ''}</td>
               <td>{row.target_id ? (targetNames[row.target_type ?? ''] ?? 'Đối tượng') + ' #' + row.target_id : '—'}</td>
               <td><Badge tone={row.outcome === 'SUCCESS' ? 'good' : 'attention'}>{row.outcome === 'SUCCESS' ? 'Thành công' : row.outcome === 'DENIED' ? 'Từ chối' : 'Thất bại'}</Badge></td>
               <td>{formatDate(row.created_at)}</td>

@@ -65,6 +65,11 @@ class InputView(BaseModel):
     release: str
 
 
+class ProductLookup(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    canonical_product: str = Field(min_length=1, max_length=1024, pattern=r"^[\x21-\x7e]+$")
+
+
 class Capabilities(BaseModel):
     checkpoint_available: bool
     reason: str | None

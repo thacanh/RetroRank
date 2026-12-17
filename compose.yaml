@@ -61,6 +61,8 @@ services:
     cap_drop: [ALL]
     volumes:
       - ${CHECKPOINT_STORE:-./artifacts/checkpoint}:/checkpoints:ro
+      - artifact_store:/research-archives:ro
+    networks: [retrosuite, live_runtime]
     depends_on:
       mysql:
         condition: service_healthy
@@ -94,6 +96,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     ports:
@@ -107,6 +111,29 @@ services:
       timeout: 3s
       retries: 5
     networks: [retrosuite]
+  live-model:
+    profiles: [live]
+    build:
+      context: .
+      dockerfile: live_model/Dockerfile
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777,noexec,nosuid,nodev
+    mem_limit: 2560m
+    cpus: 2
+    volumes:
+      - ${LIVE_MODEL_STORE:-./artifacts/live-model}:/models:ro
+      - ${CHECKPOINT_STORE:-./artifacts/checkpoint}:/checkpoints:ro
+    networks: [live_runtime]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
   worker:
     build:
       context: .
@@ -154,6 +181,8 @@ services:
 networks:
   retrosuite:
     driver: bridge
+  live_runtime:
+    internal: true
 
 volumes:
   mysql_data:

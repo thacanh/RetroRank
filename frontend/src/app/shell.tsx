@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { readableError, type User } from '@/api/client'
 import { Brand } from '@/app/brand'
-import { getAdminNavigation, researchNav, workspaceNav } from '@/app/navigation'
+import { accountNav, getAdminNavigation, researchNav, workspaceNav } from '@/app/navigation'
 import { Feedback, Loading } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { sessionExitKey, sessionQuery, useLogout } from '@/features/auth/queries'
@@ -41,9 +41,9 @@ export function Shell() {
   const [menuRoute, setMenuRoute] = useState<string | null>(null)
   const open = menuRoute === location.key
   const adminNav = getAdminNavigation(user.role)
-  const currentNav = [...workspaceNav, ...researchNav.flatMap(item => item.url ? [{ ...item, url: item.url }] : []), ...adminNav].filter(item => item.url !== '/').sort((a, b) => b.url.length - a.url.length)
+  const currentNav = [...researchNav, accountNav, ...adminNav].sort((a, b) => b.url.length - a.url.length)
     .find(item => location.pathname === item.url || location.pathname.startsWith(item.url + '/'))
-  const breadcrumb = currentNav?.title ?? (location.pathname.startsWith('/jobs/') ? 'Chi tiết tác vụ' : 'Tổng quan')
+  const breadcrumb = currentNav?.title ?? 'Tổng quan'
 
   return <div className="shell">
     <a className="skip-link" href="#main-content">Chuyển đến nội dung</a>
@@ -53,9 +53,12 @@ export function Shell() {
         <p className="nav-label">Không gian làm việc</p>
         {workspaceNav.map(({ title, url, icon: Icon }) => <NavLink key={url} to={url} end className="nav-link" onClick={() => setMenuRoute(null)}><Icon aria-hidden="true" size={18} />{title}</NavLink>)}
         <p className="nav-label">Nghiên cứu</p>
-        {researchNav.map(({ title, url, icon: Icon }) => url
-          ? <NavLink key={title} to={url} className="nav-link" onClick={() => setMenuRoute(null)}><Icon aria-hidden="true" size={18} />{title}</NavLink>
-          : <span key={title} className="nav-link nav-disabled" aria-disabled="true"><Icon aria-hidden="true" size={18} />{title}<small>Chưa khả dụng</small></span>)}
+        {researchNav.map(({ title, url, icon: Icon }) => <NavLink key={title} to={url} className="nav-link"
+          onClick={() => setMenuRoute(null)}><Icon aria-hidden="true" size={18} />{title}</NavLink>)}
+        <p className="nav-label">Tài khoản</p>
+        <NavLink to={accountNav.url} className="nav-link" onClick={() => setMenuRoute(null)}>
+          <accountNav.icon aria-hidden="true" size={18} />{accountNav.title}
+        </NavLink>
         {adminNav.length > 0 && <>
           <p className="nav-label">Quản trị</p>
           {adminNav.map(({ title, url, icon: Icon }) => <NavLink key={url} to={url} end={url === '/admin'} className="nav-link" onClick={() => setMenuRoute(null)}><Icon aria-hidden="true" size={18} />{title}</NavLink>)}
@@ -67,7 +70,7 @@ export function Shell() {
         <Button variant="ghost" className="mobile-toggle" aria-controls="workspace-navigation" aria-expanded={open} aria-label={open ? 'Đóng điều hướng' : 'Mở điều hướng'} onClick={() => setMenuRoute(open ? null : location.key)}>{open ? <X /> : <Menu />}</Button>
         <div className="breadcrumb"><Link to="/">RetroRank</Link><span aria-hidden="true">/</span><strong>{breadcrumb}</strong></div>
         <details key={location.key} className="user-menu">
-          <summary aria-label="Menu tài khoản"><span className="avatar">{Array.from(user.display_name)[0]?.toUpperCase()}</span><span className="user-menu-name">{user.display_name}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+          <summary aria-label="Trình đơn tài khoản"><span className="avatar">{Array.from(user.display_name)[0]?.toUpperCase()}</span><span className="user-menu-name">{user.display_name}</span><ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="user-dropdown">
             <p>{user.email}</p>
             <Link to="/account">Hồ sơ cá nhân</Link>

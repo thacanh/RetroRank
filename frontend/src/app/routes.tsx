@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link, Navigate, useRouteError } from 'react-router-dom'
+import { createBrowserRouter, Link, Navigate, useLocation, useParams, useRouteError } from 'react-router-dom'
 import { AuthLayout, LoginPage, RegisterPage } from '@/features/auth/pages'
 import { Dashboard } from '@/features/dashboard/page'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,17 @@ function ErrorFallback() {
   return <SystemMessage title="Không thể mở trang" description={error ? 'Đã phát sinh lỗi khi mở trang.' : 'Vui lòng quay lại trang tổng quan.'} />
 }
 
+function PredictionRedirect() {
+  const { search } = useLocation()
+  return <Navigate replace to={'/live-prediction' + search} />
+}
+
+function SampleRedirect() {
+  const { reactionId } = useParams()
+  const { search } = useLocation()
+  return <Navigate replace to={'/samples/' + reactionId + search} />
+}
+
 export const router = createBrowserRouter([
   { element: <AuthLayout />, errorElement: <ErrorFallback />, children: [
     { path: '/login', element: <LoginPage /> }, { path: '/register', element: <RegisterPage /> },
@@ -24,12 +35,12 @@ export const router = createBrowserRouter([
   { element: <RequireSession />, errorElement: <ErrorFallback />, children: [
     { element: <Shell />, children: [
       { index: true, element: <Dashboard /> },
-      { path: 'prediction', lazy: async () => ({ Component: (await import('@/features/jobs/prediction')).PredictionPage }) },
-      { path: 'history', lazy: async () => ({ Component: (await import('@/features/jobs/pages')).HistoryPage }) },
-      { path: 'jobs/:jobId', lazy: async () => ({ Component: (await import('@/features/jobs/pages')).JobPage }) },
-      { path: 'ranking', element: <Navigate to="/history?status=SUCCEEDED" replace /> },
-      { path: 'benchmark', lazy: async () => ({ Component: (await import('@/features/benchmark/pages')).BenchmarkPage }) },
-      { path: 'benchmark/reactions/:reactionId', lazy: async () => ({ Component: (await import('@/features/benchmark/pages')).ReactionPage }) },
+      { path: 'live-prediction', lazy: async () => ({ Component: (await import('@/features/structures/page')).PrecursorPredictionPage }) },
+      { path: 'samples', lazy: async () => ({ Component: (await import('@/features/structures/explore')).ExplorePage }) },
+      { path: 'samples/:reactionId', lazy: async () => ({ Component: (await import('@/features/structures/explore')).ArchiveSamplePage }) },
+      { path: 'prediction', element: <PredictionRedirect /> },
+      { path: 'benchmark', element: <Navigate replace to="/samples" /> },
+      { path: 'benchmark/reactions/:reactionId', element: <SampleRedirect /> },
       { path: 'account', lazy: async () => ({ Component: (await import('@/features/account/pages')).AccountPage }) },
       { path: 'account/password', lazy: async () => ({ Component: (await import('@/features/account/pages')).ChangePasswordPage }) },
       { path: 'unauthorized', element: <SystemMessage title="Bạn không có quyền truy cập" description="Trang này yêu cầu quyền quản trị." /> },

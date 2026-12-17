@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from io import BytesIO
 from threading import Barrier
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -8,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect, select, text, update
 from sqlalchemy.exc import IntegrityError
 
+from app import structures
 from app.auth.service import authenticate
 from app.cli import provision_admin
 from app.config import settings
@@ -444,3 +447,27 @@ def test_health_readiness_reflects_schema_and_live_is_separate(monkeypatch):
         monkeypatch.setattr(health, "database_status", unavailable)
         assert client.get("/api/v1/health/ready").status_code == 503
         assert client.get("/api/v1/health/live").json() == {"status": "live"}
+
+
+def test_name_resolution_uses_pubchem_after_session_and_csrf_checks(monkeypatch):
+    payload = b'{"PropertyTable":{"Properties":[{"CID":263,"SMILES":"CCCCO","Title":"1-Butanol"}]}}'
+    opener = Mock()
+    opener.open.return_value = BytesIO(payload)
+    monkeypatch.setattr(structures, "build_opener", Mock(return_value=opener))
+    path = "/api/v1/structures/resolve"
+    data = {"name": "butan-1-ol"}
+
+    with make_client() as client:
+        assert client.post(path, json=data).status_code == 401
+        address, _ = register(client)
+        assert login(client, address).status_code == 200
+        assert client.post(path, json=data).status_code == 403
+        opener.open.assert_not_called()
+
+        result = client.post(path, json=data, headers=csrf(client))
+
+    assert result.status_code == 200
+    assert result.json() == [
+        {"cid": 263, "name": "1-Butanol", "smiles": "CCCCO", "source": "PUBCHEM"}
+    ]
+    opener.open.assert_called_once()

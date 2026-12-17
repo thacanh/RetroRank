@@ -17,7 +17,12 @@ export function csrfCookie(cookie = document.cookie) {
 }
 
 export function readableError(error: unknown) {
-  return error instanceof ApiError ? error.message : 'Không kết nối được với máy chủ. Vui lòng thử lại.'
+  if (!(error instanceof ApiError)) return 'Không kết nối được với máy chủ. Vui lòng thử lại.'
+  switch (error.code) {
+    case 'PAPER_ARCHIVE_UNAVAILABLE': return 'Kho kết quả nghiên cứu chưa sẵn sàng.'
+    case 'PAPER_SAMPLE_NOT_FOUND': return 'Không tìm thấy phản ứng trong kho kết quả.'
+    default: return error.message
+  }
 }
 
 export const api = createClient<paths>({

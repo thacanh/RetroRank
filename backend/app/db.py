@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 
-SCHEMA_REVISION = "0003_checkpoint_jobs"
+SCHEMA_REVISION = "0005_live_rerank"
 
 
 def utc_now() -> datetime:

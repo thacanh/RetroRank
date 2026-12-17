@@ -9,7 +9,7 @@
 *.p12
 credentials.json
 
-# Tài liệu và cấu hình trợ lý cục bộ
+# Tài liệu và cấu hình cục bộ
 /docs/
 *.[mM][dD]
 !/README.md

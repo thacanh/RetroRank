@@ -1,6 +1,7 @@
 from alembic import context
 from app.db import engine
-from app.jobs.tables import metadata
+from app.cache.tables import metadata
+from app.jobs import tables as _jobs  # noqa: F401
 
 if context.is_offline_mode():
     context.configure(dialect_name="mysql", target_metadata=metadata, literal_binds=True)

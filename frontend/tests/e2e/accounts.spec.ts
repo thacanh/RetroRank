@@ -70,7 +70,7 @@ test('đăng ký, lưu hồ sơ và đổi mật khẩu, khóa/mở khóa bởi 
   await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không hợp lệ.')
   await login(page, email, newPassword)
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible()
-  await page.getByLabel('Menu tài khoản').click()
+  await page.getByLabel('Trình đơn tài khoản').click()
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
   await login(page, email, newPassword)

@@ -14,6 +14,29 @@ function loadRenderer() {
   return runtime
 }
 
+export async function canonicalizeMolecule(smiles: string) {
+  if (smiles.length > 1024 || !/^[\x21-\x7e]+$/.test(smiles)) return null
+  return canonicalForm(smiles)
+}
+
+export async function canonicalizeDrawing(molfile: string) {
+  if (molfile.length > 4096) return null
+  return canonicalForm(molfile)
+}
+
+async function canonicalForm(structure: string) {
+  const rdkit = await loadRenderer()
+  const mol = rdkit.get_mol(structure)
+  if (!mol) return null
+  try {
+    if (!mol.is_valid()) return null
+    const canonical = mol.get_smiles()
+    return canonical.length <= 1024 ? canonical : null
+  } finally {
+    mol.delete()
+  }
+}
+
 function render(smiles: string) {
   const existing = depictions.get(smiles)
   if (existing) return existing

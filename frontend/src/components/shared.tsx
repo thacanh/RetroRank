@@ -37,3 +37,7 @@ export function Field({ id, label, error, children }: { id: string; label: strin
 export function formatDate(date: string) {
   return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(date))
 }
+
+export function formatNumber(value: number) {
+  return new Intl.NumberFormat('vi-VN').format(value)
+}

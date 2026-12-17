@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from hashlib import sha256
 from uuid import uuid4
 
 from sqlalchemy import and_, func, insert, or_, select, update
@@ -110,7 +111,7 @@ def capabilities() -> Capabilities:
     )
 
 
-def compatible_inputs(model_id, exact, cursor, limit):
+def compatible_inputs(model_id, exact, cursor, limit, *, canonical_product: str | None = None):
     with sessions()() as db:
         model = next(iter(registry.model_summary(db, model_id=model_id)), None)
         if not model:
@@ -140,6 +141,11 @@ def compatible_inputs(model_id, exact, cursor, limit):
         )
         if exact is not None:
             query = query.where(b.reactions.c.source_reaction_id == exact)
+        if canonical_product is not None:
+            query = query.join(b.molecules, b.molecules.c.id == b.reactions.c.product_id).where(
+                b.molecules.c.canonical_sha256 == sha256(canonical_product.encode()).digest(),
+                b.molecules.c.canonical_smiles == canonical_product,
+            )
         if cursor is not None:
             query = query.where(b.reactions.c.source_reaction_id > cursor)
         rows = (

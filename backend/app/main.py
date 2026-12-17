@@ -26,6 +26,7 @@ from app.errors import (
 from app.health import router as health_router
 from app.jobs.router import admin_router as job_admin_router
 from app.jobs.router import router as jobs_router
+from app.structures import router as structure_router
 from app.users.router import router as users_router
 
 logger = logging.getLogger("uvicorn.error")
@@ -93,6 +94,7 @@ for router in (
     registry_router,
     jobs_router,
     job_admin_router,
+    structure_router,
 ):
     api.include_router(router)
 app.include_router(api)
