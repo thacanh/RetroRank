@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from json import dumps
 from typing import Literal
 from unicodedata import category
 
@@ -100,6 +101,16 @@ class AuditView(BaseModel):
     outcome: Outcome
     metadata: dict[str, str] | None
     created_at: datetime
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def serialize_metadata(cls, value: dict[str, object] | None) -> dict[str, str] | None:
+        if value is None:
+            return None
+        return {
+            key: item if isinstance(item, str) else dumps(item, ensure_ascii=False)
+            for key, item in value.items()
+        }
 
     @field_validator("created_at")
     @classmethod

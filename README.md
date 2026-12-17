@@ -1,102 +1,76 @@
 # RetroRank
 
-RetroRank là ứng dụng web để khám phá benchmark, chạy checkpoint trên đầu vào đã xác minh và phân tích thứ hạng ứng viên trong bài toán tổng hợp ngược.
+RetroRank là ứng dụng web phục vụ nghiên cứu xếp hạng lại phương án trong tổng hợp ngược. Benchmark Explorer dùng để tra cứu kết quả đã công bố. Checkpoint Inference chạy mô hình trên các danh sách ứng viên đã được xác minh tương thích. Hai luồng giữ nguồn kết quả và phạm vi đánh giá riêng.
 
-## Khởi chạy trên Windows
+## Chạy ứng dụng
 
-Cần Docker Desktop chạy Linux containers, Docker Compose v2 trở lên có hỗ trợ `!reset` để chạy cấu hình test, và PowerShell 7 cho các script. Dùng Docker để build frontend/backend và chạy MySQL 8.4, độc lập với Python, Node và MySQL trên Windows hay repository nghiên cứu.
-
-Khi đã có bốn ZIP nghiên cứu `code.zip`, `predictions_and_statistics.zip`, `ranker_features.zip` và `selected_models.zip`, dùng `pwsh -NoProfile -File scripts/start.ps1 -Build -ArtifactInbox <thư-mục-ZIP>` để xác minh và cài benchmark cùng checkpoint. Bốn ZIP tải về chiếm gần 3,94 GB, ngoài dung lượng Docker images, MySQL và cache.
-
-Để chỉ khởi động nền tảng, chạy các lệnh sau.
+Cần Docker Desktop ở chế độ Linux containers, Docker Compose v2 và PowerShell 7. Các container chạy frontend, FastAPI, MySQL 8.4 và worker CPU.
 
 ```powershell
-docker version
-docker compose version
+git clone https://github.com/thacanh/RetroRank.git
+cd RetroRank
 pwsh -NoProfile -File scripts/setup.ps1
 docker compose up --build -d --wait
 docker compose ps
 ```
 
-Script tạo `.env` với credentials ngẫu nhiên, giữ nguyên file nếu đã tồn tại. Có thể cấu hình thủ công dựa trên `.env.example`. `DB_PASSWORD` dùng 24–128 ký tự ASCII chữ/số để init MySQL. `SESSION_HMAC_KEY` ít nhất 32 byte và phải ổn định qua restart. Giữ `APP_ORIGIN` khớp origin trình duyệt. Nếu 5173 bận, chọn cổng khác khi tạo file lần đầu với `-FrontendPort`, hoặc chỉnh đồng thời `FRONTEND_PORT` và `APP_ORIGIN` trong file cá nhân.
+Mở [ứng dụng](http://localhost:5173) hoặc [tài liệu API](http://localhost:5173/api/docs). MySQL dùng volume riêng và Alembic tự chạy migration lúc khởi động. `setup.ps1` tạo thông tin xác thực ngẫu nhiên trong `.env` và giữ nguyên tệp đã có. Nếu đổi cổng, cập nhật cả `FRONTEND_PORT` và `APP_ORIGIN`.
 
-- Ứng dụng tại [localhost:5173](http://localhost:5173).
-- OpenAPI tại [Swagger UI](http://localhost:5173/api/docs) và [JSON](http://localhost:5173/api/openapi.json).
-- Kiểm tra [liveness](http://localhost:5173/api/v1/health/live) và [readiness](http://localhost:5173/api/v1/health/ready).
-
-## Migration và tài khoản quản trị
-
-Compose đợi MySQL khỏe, chạy `migrate` đến Alembic head, rồi mở backend và frontend khi backend ready. Sau khi khởi chạy:
+Người dùng có thể đăng ký từ giao diện. Để tạo tài khoản quản trị, chạy lệnh sau với email của bạn và nhập mật khẩu tại terminal.
 
 ```powershell
-docker compose run --rm migrate alembic current
 docker compose exec backend python -m app.cli create-admin --email admin@example.com --display-name "Quản trị RetroRank"
 ```
 
-Thay email bằng email bạn muốn dùng. CLI nhập mật khẩu hai lần tại terminal, sau đó đăng nhập bằng thông tin vừa tạo. Khách đăng ký từ UI nhận vai trò USER.
+## Nạp dữ liệu nghiên cứu
 
-## Nhập release benchmark 0.1.0
+Benchmark 0.1.0 có hai tệp `code.zip` và `predictions_and_statistics.zip`. Để chạy checkpoint, chuẩn bị thêm `ranker_features.zip` và `selected_models.zip`. Tổng dung lượng bốn tệp khoảng 3,94 GB. Giữ nguyên tên tệp để trình nhập kiểm tra SHA-256 theo manifest. Nguồn và giấy phép được ghi nhận theo từng tệp. [Bản phát hành dữ liệu](https://doi.org/10.5281/zenodo.24017777)
 
-Chuẩn bị `code.zip` và `predictions_and_statistics.zip` từ bản dữ liệu nghiên cứu. Giữ nguyên tên file. Có thể đặt hai ZIP ở `artifacts/inbox/` hoặc cấu hình `ARTIFACT_INBOX` trỏ đến thư mục chứa ZIP. Trình nhập xác minh SHA-256 theo manifest đã pin. [Bản dữ liệu 0.1.0 trên Zenodo](https://doi.org/10.5281/zenodo.24017777)
+Đặt hai tệp benchmark trong `artifacts/inbox/` hoặc đặt `ARTIFACT_INBOX` trỏ đến thư mục chứa chúng. Khi stack đã chạy, nhập dữ liệu bằng lệnh sau.
 
 ```powershell
-docker compose up --build -d --wait
 docker compose --profile research run --rm --build importer python -m app.benchmark.cli verify --version 0.1.0
 docker compose --profile research run --rm importer python -m app.benchmark.cli import --version 0.1.0
 ```
 
-Verify và import dùng cache theo SHA-256 trong `retrorank_artifact_store`. Cùng manifest đã publish trả `SKIPPED`. Mặc định offline. Có thể thêm `--online` vào lệnh CLI để lấy đúng hai file còn thiếu từ URL Zenodo đã pin, nếu điều kiện truy cập nguồn cho phép.
-
-Đăng nhập rồi mở Benchmark Explorer. So sánh Top-k/MRR theo protocol và cohort, chọn CI trong Hiệu ứng hoặc Transfer Analysis, tra source reaction ID trong Reaction Explorer. Detailed Results xuất CSV hoặc JSON theo bộ lọc hiện tại. ADMIN mở Artifact Registry để kiểm tra SHA-256 và import history.
-
-- Khi `MISSING_ARTIFACT`, kiểm tra tên ZIP và `ARTIFACT_INBOX`, sau đó chạy lại verify.
-- Khi `CHECKSUM_MISMATCH`, cung cấp đúng ZIP đã pin qua inbox và chạy lại verify. Lỗi validate dùng mã trong output CLI và import history.
-- Khi benchmark chưa có dữ liệu, kiểm tra migration `0002_benchmark_replay` và có run `PUBLISHED`. App load từ MySQL sau restart, không cần chạy importer mỗi lần.
-
-## Chạy Checkpoint Inference
-
-Sau khi nhập benchmark 0.1.0, chuẩn bị `code.zip`, `predictions_and_statistics.zip`, `selected_models.zip` và `ranker_features.zip` từ archive đã pin. Trỏ `-Inbox` tới thư mục chứa ZIP gốc.
+Khi đã có đủ bốn tệp trong `artifacts/inbox/`, có thể khởi động, nhập benchmark và cài checkpoint bằng một lệnh.
 
 ```powershell
-pwsh -NoProfile -File scripts/setup-checkpoint.ps1 -Inbox .\artifacts\inbox
-docker compose up --build -d --wait
-docker compose ps
+pwsh -NoProfile -File scripts/start.ps1 -Build -ArtifactInbox .\artifacts\inbox
 ```
 
-Harness xác minh archive, kiểm model/candidate alignment và viết bằng chứng JSON. Worker CPU dùng bundle dẫn xuất mặc định ở `artifacts/checkpoint`, mount chỉ đọc. MySQL giữ queue, results và worker heartbeat. Checkpoint chỉ khả dụng khi registry đã xác minh đúng model và có worker giữ heartbeat.
+## Sử dụng
 
-Mở **Checkpoint Inference**, chọn Historical Primary seed 42 Uni-Mol augmented rồi chọn một bản ghi đã xác minh. Trang tác vụ có trạng thái, hủy, kết quả mới, provenance và xuất CSV/JSON. Dùng Lịch sử dự đoán để mở lại hoặc ẩn job terminal của bạn. ADMIN theo dõi hiện trạng ở Model Registry, Worker Monitoring và Job Monitoring.
+- **Benchmark Explorer** hiển thị kết quả đã lưu theo tập ứng viên, giao thức và nhóm phản ứng. Mở Reaction Explorer để tra cứu mã phản ứng và xem thứ hạng.
+- **Checkpoint Inference** chạy mô hình Uni-Mol trên tập Historical Primary, seed 42, với những danh sách ứng viên đã xác minh. Worker xử lý tác vụ trong nền và lưu kết quả về MySQL.
+- **Phân tích thứ hạng** hiển thị dịch chuyển hạng, cấu trúc 2D và các đặc trưng đã lưu nếu có. Điểm mô hình được dùng để sắp hạng.
+- **Quản trị** quản lý tài khoản, phiên, mô hình và kiểm tra nhật ký hoạt động.
 
-Khi worker không sẵn sàng, kiểm tra `docker compose logs --tail 80 worker`, trạng thái model trong registry và mount `CHECKPOINT_STORE`. Sau crash, tác vụ chưa xong chờ hết lease trước khi thử lại.
+## Vận hành và kiểm thử
 
-## Phân tích thứ hạng
+Kiểm tra [liveness](http://localhost:5173/api/v1/health/live) và [readiness](http://localhost:5173/api/v1/health/ready). Khi dịch vụ chưa sẵn sàng, xem `docker compose ps -a` và `docker compose logs --tail 80 mysql migrate backend worker`. Dùng `docker compose stop` khi muốn dừng stack và giữ dữ liệu.
 
-Trong **Reaction Explorer**, tìm mã phản ứng `45033` rồi chọn **Mở Checkpoint Inference**. Khi job xong, xem bảng hoặc biểu đồ dịch chuyển thứ hạng, đối chứng reference, cấu trúc 2D và feature từ cache. Lịch sử lọc theo phản ứng. CSV/JSON có thể kèm giá trị gốc và chuẩn hóa theo model đã chạy.
+Frontend dùng TypeScript, ESLint và Vitest.
 
-Backend đọc `CHECKPOINT_STORE` ở chế độ read-only để phục vụ Feature Inspection. Nếu cache thiếu, trang vẫn hiển thị kết quả đã ghi và báo lỗi tại Feature Inspection. Browser tải RDKit.js WASM cùng origin khi xem cấu trúc, với SMILES làm fallback. Baseline Historical seed 42 chưa đạt cổng đối chiếu và vẫn bị khóa.
+```powershell
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-## Cấu hình vận hành
-
-- Stack mặc định chỉ publish frontend qua loopback. Database nằm trên network riêng. Backend debug trực tiếp dùng `docker compose -f compose.yaml -f compose.debug.yaml up -d backend`. Override debug tắt tin cậy header IP từ proxy và publish backend tại loopback 8000. Chạy lại Compose chỉ với `compose.yaml` để gỡ debug mapping.
-- Adminer chỉ bật qua `docker compose --profile development up -d adminer`. Mở [localhost:8080](http://localhost:8080), server `mysql`, database `retrorank`, user `rr_app`, password từ `.env`. Sau khi dùng, chạy `docker compose --profile development stop adminer`.
-- Với HTTPS qua reverse proxy do bạn kiểm soát, đặt `APP_ORIGIN` là origin HTTPS và `COOKIE_SECURE=true`, giữ host bind loopback, kiểm giới hạn đăng ký. `scripts/setup.ps1 -AppOrigin https://ten-may.example` tạo cấu hình cookie Secure và tắt signup cho file mới.
-- Dừng bằng `docker compose stop` hoặc `docker compose down`. Chạy lại bằng `docker compose up --build -d --wait`. Named volume `retrorank_mysql_data` giữ tài khoản và phiên. Tránh tùy chọn `-v` trong vòng đời vận hành.
-- Khi readiness lỗi, xem `docker compose ps -a`, `docker compose logs --tail 80 mysql migrate backend`. Kiểm tra migration head, hostname DB là `mysql` và `.env` khớp volume đã init. Thay biến password trong `.env` sau khi init chưa tự đổi password trong MySQL. Khôi phục cấu hình đúng hoặc dùng quy trình đổi mật khẩu DB có kiểm soát.
-
-## Phát triển và kiểm thử
-
-Backend dùng Pytest và Ruff. Frontend dùng Vitest, ESLint và TypeScript. Chạy `npm ci` trong `frontend/` để cài dependencies, sau đó chạy `npm run lint`, `npm run typecheck`, `npm test` hoặc `npm run build`. Tệp kiểu API sinh sẵn nằm trong `frontend/src/api/schema.ts`. Khi cần cập nhật, khởi động ứng dụng ở cổng 5173 rồi chạy `npm run api:types` trong `frontend/`.
-
-Các kiểm thử MySQL và Playwright dùng project `retrorank-m1-test` với schema `retrorank_m1_test` và volume riêng. Tạo `.env` bằng `scripts/setup.ps1` trước khi kiểm thử. Chuẩn bị benchmark và checkpoint trong project test nếu kiểm tra các luồng nghiên cứu.
+Backend dùng Ruff và Pytest. Cấu hình `compose.test.yaml` dùng dự án và schema MySQL riêng.
 
 ```powershell
 $testCompose = @('compose', '-p', 'retrorank-m1-test', '-f', 'compose.yaml', '-f', 'compose.test.yaml', '--profile', 'testing')
 docker @testCompose up -d --wait mysql
 docker @testCompose run --rm --build migrate
 docker @testCompose run --rm --build backend-tests ruff check --no-cache app alembic tests
-docker @testCompose run --rm backend-tests python -m pytest -q tests/test_units.py
+docker @testCompose run --rm backend-tests python -m pytest -q tests/test_units.py tests/test_mysql_api.py
 ```
 
-## Nguồn nghiên cứu và thành phần bên thứ ba
+## Nguồn nghiên cứu
 
-Bản dữ liệu nghiên cứu 0.1.0 dùng Git commit `d7c671f442717d8b38f7c5592171c2a6f9b24e9c`. Điều kiện sử dụng được công bố theo từng artifact. Các dependencies Python, npm và Docker có phiên bản trong lockfiles và image digest. RDKit.js dùng BSD-3-Clause. [Bản dữ liệu trên Zenodo](https://doi.org/10.5281/zenodo.24017777) · [Thông báo giấy phép RDKit](https://github.com/rdkit/rdkit/blob/master/license.txt)
+Dữ liệu 0.1.0 được đối chiếu với commit `d7c671f442717d8b38f7c5592171c2a6f9b24e9c`. Model và dữ liệu được quản lý riêng theo manifest. [Kho nghiên cứu](https://github.com/thacanh/candidate-pool-retro-reranking) · [Giấy phép RDKit](https://github.com/rdkit/rdkit/blob/master/license.txt)

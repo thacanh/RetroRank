@@ -8,7 +8,7 @@ from app.auth.dependencies import require_admin
 from app.auth.service import Principal
 from app.errors import ApiError
 from app.models import AccountStatus, Role
-from app.schemas import Registration, UserView
+from app.schemas import AuditView, Registration, UserView
 from app.security import (
     hash_password,
     normalize_email,
@@ -68,6 +68,27 @@ def test_registration_enforces_password_and_name_policy():
         Registration(
             email="person@example.com", display_name="Tester", password="SomeLongPassword\n"
         )
+
+
+def test_audit_view_preserves_string_response_for_model_metadata():
+    event = AuditView(
+        id="1",
+        actor_user_id=None,
+        actor_kind="CLI",
+        event_type="MODEL_REGISTERED",
+        target_type="RESEARCH_RELEASE",
+        target_id="1",
+        request_id=None,
+        outcome="SUCCESS",
+        metadata={"arms": ["augmented"], "verified_inputs": 3556, "bundle_sha256": "digest"},
+        created_at=datetime(2026, 11, 30),
+    )
+
+    assert event.metadata == {
+        "arms": '["augmented"]',
+        "verified_inputs": "3556",
+        "bundle_sha256": "digest",
+    }
 
 
 @pytest.mark.parametrize(("role", "allowed"), [(Role.USER, False), (Role.ADMIN, True)])
